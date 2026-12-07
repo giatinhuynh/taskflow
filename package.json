@@ -1,0 +1,25 @@
+{
+  "name": "taskflow",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Tiny task and project API for small teams.",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "tsx watch src/server.ts",
+    "start": "tsx src/server.ts",
+    "test": "vitest run --dir tests",
+    "test:watch": "vitest",
+    "typecheck": "tsc --noEmit",
+    "check:rules": "node scripts/check-rules.mjs",
+    "check": "npm run typecheck && npm run check:rules && npm test"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.4",
+    "tsx": "^4.23.15",
+    "typescript": "^5.9.3",
+    "vitest": "^3.2.7"
+  }
+}
