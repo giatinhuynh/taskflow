@@ -4,7 +4,8 @@
       "Bash(git push:*)",
       "Bash(rm -rf:*)",
       "Read(.env)",
-      "Read(workbooks/**)"
+      "Read(workbooks/**)",
+      "Bash(git reset --hard:*)"
     ],
     "ask": [
       "Bash(git commit:*)",
@@ -30,6 +31,18 @@
       "Bash(git ls-files:*)",
       "Bash(git check-ignore:*)",
       "Bash(git merge-base:*)"
+    ]
+  },
+  "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "npm run check >&2 || exit 2"
+          }
+        ]
+      }
     ]
   }
 }
