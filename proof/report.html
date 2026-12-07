@@ -1,0 +1,431 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Proof: saved filters (branch module-2)</title>
+<style>
+body{font:15px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;max-width:980px;margin:2rem auto;padding:0 1rem;color:#1b1f24;background:#fff}
+h1{font-size:1.5rem;margin-bottom:.2rem}h2{font-size:1.1rem;margin-top:2.2rem;border-top:1px solid #d0d7de;padding-top:1rem}
+pre{background:#f6f8fa;border:1px solid #d0d7de;border-radius:6px;padding:.8rem;overflow-x:auto;font:12.5px/1.45 ui-monospace,Consolas,monospace;white-space:pre-wrap;word-break:break-word}
+pre.cmd{background:#0d1117;color:#e6edf3;border-color:#0d1117}
+.m{display:inline-block;font:600 12px/1 ui-monospace,Consolas,monospace;padding:.3em .5em;border-radius:4px;margin-right:.5em;vertical-align:middle}
+.pass{background:#dafbe1;color:#116329}.fail{background:#ffebe9;color:#a40e26}.warn{background:#fff8c5;color:#7d4e00}.skip{background:#eaeef2;color:#57606a}
+.summary{background:#f6f8fa;border:1px solid #d0d7de;border-radius:6px;padding:1rem 1.2rem}
+.label{font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:#57606a;margin:.8rem 0 .2rem}
+code{font:13px ui-monospace,Consolas,monospace;background:#eff1f3;padding:.1em .3em;border-radius:3px}
+</style></head><body>
+<h1>Proof: saved filters</h1>
+<div>Branch <code>module-2</code> @ <code>b7389ed</code> vs <code>main</code> @ <code>5b8885a</code>. Run on 2026-12-09, Windows 11, Node v22.23.2.</div>
+
+<div class="summary">
+<p><strong>What changed.</strong> <code>POST /filters</code> saves a named set of task criteria (<code>projectId</code>, <code>status</code>), and <code>GET /tasks?filter=&lt;id&gt;</code> applies it. An unknown id returns 404. Files: <code>src/routes/filters.ts</code> (new), <code>src/routes/tasks.ts</code>, <code>src/store/memory.ts</code>, <code>src/server.ts</code>, <code>tests/filters.test.ts</code> (3 tests), plus docs and fixtures.</p>
+<p><strong>Result: 5 of 5 checks passed, plus 1 finding from an extra probe.</strong> The passing checks are red (1a), green (1b), the deliberate break (2a), the live server (3) and <code>npm run check</code> (4). Finding: no test covers any <code>POST /filters</code> failure path, so disabling name validation leaves the suite green (2b).</p>
+<p><strong>Also worth a look:</strong> <code>?filter=</code> silently ignores <code>?status=</code>/<code>?projectId=</code> (open <code>TODO(owner)</code>), and a filter may point at a project that does not exist. AGENTS.md also asks for <code>npm run lint</code>, which does not exist.</p>
+<p><strong>Re-run this one by hand:</strong> check 2b. Disable the name check, run <code>npm test</code>, and see it stay green. Then decide whether a 400-path test is required before merge.</p>
+</div>
+
+<h2 id="red"><span class="m pass">PASS</span>1a. Red: new tests without the source change</h2>
+<p>The source under <code>src/</code> is reverted to <code>main</code> and the new <code>src/routes/filters.ts</code> is removed. <code>tests/filters.test.ts</code> is kept. All 3 tests fail, each for the expected reason: <code>POST /filters</code> returns 404, and <code>?filter=</code> is ignored. That is the expected red.</p>
+<div class="label">Command</div><pre class="cmd">git checkout main -- src &amp;&amp; rm src/routes/filters.ts
+npx vitest run tests/filters.test.ts</pre>
+<div class="label">Output (unedited; ANSI colour codes stripped)</div><pre>$ git checkout main -- src &amp;&amp; rm src/routes/filters.ts
+$ git status --short
+ D src/routes/filters.ts
+M  src/routes/tasks.ts
+M  src/server.ts
+M  src/store/memory.ts
+$ npx vitest run tests/filters.test.ts
+
+ RUN  v3.2.7 ~/taskflow
+
+ ❯ tests/filters.test.ts (3 tests | 3 failed) 203ms
+   × saved filters &gt; applies a saved filter to the task list 87ms
+     → expected 404 to be 201 // Object.is equality
+   × saved filters &gt; applies a saved status filter 83ms
+     → expected [ 'Started item', 'Queued item' ] to deeply equal [ 'Started item' ]
+   × saved filters &gt; returns 404 for an unknown saved filter 14ms
+     → expected 200 to be 404 // Object.is equality
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 3 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/filters.test.ts &gt; saved filters &gt; applies a saved filter to the task list
+AssertionError: expected 404 to be 201 // Object.is equality
+
+- Expected
++ Received
+
+- 201
++ 404
+
+ ❯ tests/filters.test.ts:67:33
+     65|     const filter = await readJson&lt;{ id: string; name: string }&gt;(saveRe…
+     66| 
+     67|     expect(saveResponse.status).toBe(201);
+       |                                 ^
+     68|     expect(filter.id).toMatch(/^flt_/);
+     69|     expect(filter.name).toBe('Support');
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/3]⎯
+
+ FAIL  tests/filters.test.ts &gt; saved filters &gt; applies a saved status filter
+AssertionError: expected [ 'Started item', 'Queued item' ] to deeply equal [ 'Started item' ]
+
+- Expected
++ Received
+
+  [
+    "Started item",
++   "Queued item",
+  ]
+
+ ❯ tests/filters.test.ts:94:45
+     92|     const tasks = await readJson&lt;{ title: string }[]&gt;(response);
+     93| 
+     94|     expect(tasks.map((task) =&gt; task.title)).toEqual(['Started item']);
+       |                                             ^
+     95|   });
+     96| 
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/3]⎯
+
+ FAIL  tests/filters.test.ts &gt; saved filters &gt; returns 404 for an unknown saved filter
+AssertionError: expected 200 to be 404 // Object.is equality
+
+- Expected
++ Received
+
+- 404
++ 200
+
+ ❯ tests/filters.test.ts:100:29
+     98|     const response = await fetch(`${baseUrl}/tasks?filter=flt_missing`…
+     99| 
+    100|     expect(response.status).toBe(404);
+       |                             ^
+    101|   });
+    102| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/3]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  3 failed (3)
+   Start at  19:11:09
+   Duration  1.38s (transform 227ms, setup 0ms, collect 306ms, tests 203ms, environment 0ms, prepare 243ms)
+
+exit=1</pre>
+<h2 id="green"><span class="m pass">PASS</span>1b. Green: same tests with the change restored</h2>
+<p><code>git status</code> is clean after the restore, and all 3 tests pass.</p>
+<div class="label">Command</div><pre class="cmd">git checkout HEAD -- src
+npx vitest run tests/filters.test.ts</pre>
+<div class="label">Output (unedited; ANSI colour codes stripped)</div><pre>$ git checkout HEAD -- src
+$ git status --short
+(clean)
+$ npx vitest run tests/filters.test.ts
+
+ RUN  v3.2.7 ~/taskflow
+
+ ✓ tests/filters.test.ts (3 tests) 200ms
+
+ Test Files  1 passed (1)
+      Tests  3 passed (3)
+   Start at  19:11:16
+   Duration  1.21s (transform 190ms, setup 0ms, collect 245ms, tests 200ms, environment 0ms, prepare 339ms)
+
+exit=0</pre>
+<h2 id="break"><span class="m pass">PASS</span>2a. Deliberate break: saved status dropped from the criteria</h2>
+<p>Removing <code>criteria.status = status</code> turns <em>applies a saved status filter</em> red, and the other 26 tests stay green. After the undo, the working tree is clean and the branch diff is back to the change itself.</p>
+<div class="label">Command</div><pre class="cmd">sed -i 's/      if (status !== null) criteria.status = status;/      \/\/ BREAK: status not saved/' src/routes/filters.ts
+npm test
+git checkout -- src/routes/filters.ts &amp;&amp; git status --short</pre>
+<div class="label">Output (unedited; ANSI colour codes stripped)</div><pre>$ sed -i 's/      if (status !== null) criteria.status = status;/      \/\/ BREAK: status not saved/' src/routes/filters.ts
+$ git diff
+diff --git a/src/routes/filters.ts b/src/routes/filters.ts
+index 8f20b06..9f828ea 100644
+--- a/src/routes/filters.ts
++++ b/src/routes/filters.ts
+@@ -25,7 +25,7 @@ export const filterRoutes: Route[] = [
+       if (status !== null &amp;&amp; !isTaskStatus(status)) {
+         return badRequest('status must be one of todo, doing, done');
+       }
+-      if (status !== null) criteria.status = status;
++      // BREAK: status not saved
+ 
+       return created(store.createFilter(name, criteria));
+     },
+$ npm test
+
+&gt; taskflow@0.1.0 test
+&gt; vitest run
+
+
+ RUN  v3.2.7 ~/taskflow
+
+ ✓ tests/dates.test.ts (4 tests) 6ms
+ ✓ tests/health.test.ts (3 tests) 74ms
+ ✓ tests/projects.test.ts (4 tests) 127ms
+ ❯ tests/filters.test.ts (3 tests | 1 failed) 202ms
+   ✓ saved filters &gt; applies a saved filter to the task list 90ms
+   × saved filters &gt; applies a saved status filter 70ms
+     → expected [ 'Started item', 'Queued item' ] to deeply equal [ 'Started item' ]
+   ✓ saved filters &gt; returns 404 for an unknown saved filter 15ms
+ ✓ tests/tasks.test.ts (13 tests) 461ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/filters.test.ts &gt; saved filters &gt; applies a saved status filter
+AssertionError: expected [ 'Started item', 'Queued item' ] to deeply equal [ 'Started item' ]
+
+- Expected
++ Received
+
+  [
+    "Started item",
++   "Queued item",
+  ]
+
+ ❯ tests/filters.test.ts:94:45
+     92|     const tasks = await readJson&lt;{ title: string }[]&gt;(response);
+     93| 
+     94|     expect(tasks.map((task) =&gt; task.title)).toEqual(['Started item']);
+       |                                             ^
+     95|   });
+     96| 
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed | 4 passed (5)
+      Tests  1 failed | 26 passed (27)
+   Start at  19:11:26
+   Duration  1.52s (transform 470ms, setup 0ms, collect 1.18s, tests 869ms, environment 2ms, prepare 1.47s)
+
+exit=1
+$ git checkout -- src/routes/filters.ts
+$ git diff main...HEAD --stat -- src tests &amp;&amp; git status --short
+ src/routes/filters.ts |  33 ++++++++++++++++
+ src/routes/tasks.ts   |   9 +++++
+ src/server.ts         |   2 +
+ src/store/memory.ts   |  28 +++++++++++++-
+ tests/filters.test.ts | 102 ++++++++++++++++++++++++++++++++++++++++++++++++++
+ 5 files changed, 172 insertions(+), 2 deletions(-)
+(working tree clean)</pre>
+<h2 id="break2"><span class="m warn">FINDING</span>2b. Extra probe: name validation removed. Nothing turns red</h2>
+<p><strong>Finding.</strong> With <code>name is required</code> disabled, all 27 tests still pass. No test covers a failure path of <code>POST /filters</code>: missing or blank name, invalid status, or a non-object body. AGENTS.md says "Cover the happy path and at least one failure path". The behaviour itself is correct (see check 3), but it is unguarded.</p>
+<div class="label">Command</div><pre class="cmd">sed -i 's/if (name.length === 0) return badRequest/if (false) return badRequest/' src/routes/filters.ts
+npm test
+git checkout -- src/routes/filters.ts &amp;&amp; git status --short</pre>
+<div class="label">Output (unedited; ANSI colour codes stripped)</div><pre>$ sed -i 's/if (name.length === 0) return badRequest/if (false) return badRequest/' src/routes/filters.ts
+$ git diff
+diff --git a/src/routes/filters.ts b/src/routes/filters.ts
+index 8f20b06..4678472 100644
+--- a/src/routes/filters.ts
++++ b/src/routes/filters.ts
+@@ -15,7 +15,7 @@ export const filterRoutes: Route[] = [
+       if (!isRecord(context.body)) return badRequest('request body must be a JSON object');
+ 
+       const name = (readString(context.body, 'name') ?? '').trim();
+-      if (name.length === 0) return badRequest('name is required');
++      if (false) return badRequest('name is required');
+ 
+       const criteria: TaskFilter = {};
+       const projectId = readString(context.body, 'projectId');
+$ npm test
+
+&gt; taskflow@0.1.0 test
+&gt; vitest run
+
+
+ RUN  v3.2.7 ~/taskflow
+
+ ✓ tests/dates.test.ts (4 tests) 6ms
+ ✓ tests/health.test.ts (3 tests) 80ms
+ ✓ tests/projects.test.ts (4 tests) 110ms
+ ✓ tests/filters.test.ts (3 tests) 228ms
+ ✓ tests/tasks.test.ts (13 tests) 565ms
+
+ Test Files  5 passed (5)
+      Tests  27 passed (27)
+   Start at  19:11:33
+   Duration  1.75s (transform 501ms, setup 0ms, collect 1.28s, tests 990ms, environment 2ms, prepare 1.43s)
+
+exit=0
+$ git checkout -- src/routes/filters.ts &amp;&amp; git status --short
+(working tree clean)</pre>
+<h2 id="real"><span class="m pass">PASS</span>3. Real path: live server on port 4311</h2>
+<p>I started the server with <code>PORT=4311 npm run dev</code> after checking the port was free, then waited for <code>/health</code>. Results: save returns 201 with <code>flt_</code> id; apply returns only the "doing" task in the project; unknown id returns 404 in the standard error shape; blank name and bad status return 400.<br><strong>Observation note:</strong> my capture script sent the save request twice (once to print it, once to read the id). So the GET uses <code>flt_a6308242</code> and the printed save shows <code>flt_4f8032a1</code>. Both have identical criteria.<br><strong>Behaviour to review:</strong> <code>?filter=X&amp;status=todo</code> silently ignores <code>status</code> and still returns the "doing" task. That matches the open <code>TODO(owner)</code> in <code>src/routes/tasks.ts</code>, but clients get no error. Also, a filter with an unknown <code>projectId</code> is accepted with 201.<br>The <code>$ …</code> lines in the log lost their shell quoting when echoed, so use the copy-ready script above instead.</p>
+<div class="label">Command</div><pre class="cmd">PORT=4311 npm run dev &amp;          # in a second terminal is easier
+until curl -s localhost:4311/health; do sleep 0.5; done
+B=localhost:4311
+P=$(curl -s -X POST $B/projects -H 'content-type: application/json' -d '{"name":"Platform"}' | node -pe 'JSON.parse(require("fs").readFileSync(0)).id')
+T1=$(curl -s -X POST $B/tasks -H 'content-type: application/json' -d "{\"projectId\":\"$P\",\"title\":\"Started item\"}" | node -pe 'JSON.parse(require("fs").readFileSync(0)).id')
+curl -s -o /dev/null -X POST $B/tasks -H 'content-type: application/json' -d "{\"projectId\":\"$P\",\"title\":\"Queued item\"}"
+curl -s -o /dev/null -X PATCH $B/tasks/$T1 -H 'content-type: application/json' -d '{"status":"doing"}'
+curl -s -i -X POST $B/filters -H 'content-type: application/json' -d "{\"name\":\"Platform in progress\",\"projectId\":\"$P\",\"status\":\"doing\"}"
+F=&lt;id from the response above&gt;
+curl -s -i "$B/tasks?filter=$F"
+curl -s -i "$B/tasks?filter=flt_missing"
+curl -s -i -X POST $B/filters -H 'content-type: application/json' -d '{"name":"  "}'
+curl -s -i -X POST $B/filters -H 'content-type: application/json' -d '{"name":"Bad","status":"blocked"}'
+curl -s -i "$B/tasks?filter=$F&amp;status=todo"
+curl -s -i -X POST $B/filters -H 'content-type: application/json' -d '{"name":"Ghost","projectId":"prj_does_not_exist"}'
+# then stop only this server (Ctrl+C in its terminal)</pre>
+<div class="label">Output (unedited; ANSI colour codes stripped)</div><pre>$ curl -s -i localhost:4311/health
+HTTP/1.1 200 OK
+content-type: application/json; charset=utf-8
+Date: Wed, 09 Dec 2026 08:11:50 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+Transfer-Encoding: chunked
+
+{"ok":true}
+
+# setup: project P=prj_14e9161c
+# setup: 2 tasks in P, T1=tsk_5f963582 set to doing
+
+$ curl -s -i -X POST localhost:4311/filters -H content-type: application/json -d {"name":"Platform in progress","projectId":"prj_14e9161c","status":"doing"}
+HTTP/1.1 201 Created
+content-type: application/json; charset=utf-8
+Date: Wed, 09 Dec 2026 08:11:51 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+Transfer-Encoding: chunked
+
+{"id":"flt_4f8032a1","name":"Platform in progress","criteria":{"projectId":"prj_14e9161c","status":"doing"},"createdAt":"2026-12-09T08:11:51.333Z"}
+
+$ curl -s -i localhost:4311/tasks?filter=flt_a6308242
+HTTP/1.1 200 OK
+content-type: application/json; charset=utf-8
+Date: Wed, 09 Dec 2026 08:11:51 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+Transfer-Encoding: chunked
+
+[{"id":"tsk_5f963582","projectId":"prj_14e9161c","title":"Started item","status":"doing","priority":"normal","dueDate":null,"archivedAt":null,"createdAt":"2026-12-09T08:11:51.144Z","updatedAt":"2026-12-09T08:11:51.291Z"}]
+
+$ curl -s -i localhost:4311/tasks?filter=flt_missing
+HTTP/1.1 404 Not Found
+content-type: application/json; charset=utf-8
+Date: Wed, 09 Dec 2026 08:11:51 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+Transfer-Encoding: chunked
+
+{"error":{"code":"not_found","message":"saved filter not found"}}
+
+$ curl -s -i -X POST localhost:4311/filters -H content-type: application/json -d {"name":"  "}
+HTTP/1.1 400 Bad Request
+content-type: application/json; charset=utf-8
+Date: Wed, 09 Dec 2026 08:11:51 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+Transfer-Encoding: chunked
+
+{"error":{"code":"bad_request","message":"name is required"}}
+
+$ curl -s -i -X POST localhost:4311/filters -H content-type: application/json -d {"name":"Bad","status":"blocked"}
+HTTP/1.1 400 Bad Request
+content-type: application/json; charset=utf-8
+Date: Wed, 09 Dec 2026 08:11:51 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+Transfer-Encoding: chunked
+
+{"error":{"code":"bad_request","message":"status must be one of todo, doing, done"}}
+
+$ curl -s -i localhost:4311/tasks?filter=flt_a6308242&amp;status=todo
+HTTP/1.1 200 OK
+content-type: application/json; charset=utf-8
+Date: Wed, 09 Dec 2026 08:11:51 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+Transfer-Encoding: chunked
+
+[{"id":"tsk_5f963582","projectId":"prj_14e9161c","title":"Started item","status":"doing","priority":"normal","dueDate":null,"archivedAt":null,"createdAt":"2026-12-09T08:11:51.144Z","updatedAt":"2026-12-09T08:11:51.291Z"}]
+
+$ curl -s -i -X POST localhost:4311/filters -H 'content-type: application/json' -d '{"name":"Ghost","projectId":"prj_does_not_exist"}'
+HTTP/1.1 201 Created
+content-type: application/json; charset=utf-8
+Date: Wed, 09 Dec 2026 08:11:58 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+Transfer-Encoding: chunked
+
+{"id":"flt_78f3726b","name":"Ghost","criteria":{"projectId":"prj_does_not_exist"},"createdAt":"2026-12-09T08:11:58.564Z"}
+
+
+----- server log -----
+
+&gt; taskflow@0.1.0 dev
+&gt; tsx watch src/server.ts
+
+taskflow listening on http://localhost:4311
+
+
+----- stopping the server I started -----
+$ taskkill //PID 13564 //T //F   # npm run dev tree I started (npm → tsx watch → node 5952)
+ERROR: Invalid argument/option - '//PID'.
+Type "TASKKILL /?" for usage.
+$ netstat -ano | grep ":4311 .*LISTENING" || echo "nothing listening on 4311"
+  TCP    0.0.0.0:4311           0.0.0.0:0              LISTENING       5952
+  TCP    [::]:4311              [::]:0                 LISTENING       5952
+$ MSYS2_ARG_CONV_EXCL="*" taskkill /PID 13564 /T /F   # retry: npm run dev tree I started
+SUCCESS: The process with PID 14996 (child process of PID 5952) has been terminated.
+SUCCESS: The process with PID 5952 (child process of PID 35800) has been terminated.
+SUCCESS: The process with PID 35800 (child process of PID 23716) has been terminated.
+SUCCESS: The process with PID 23716 (child process of PID 13564) has been terminated.
+SUCCESS: The process with PID 13564 (child process of PID 26348) has been terminated.
+$ netstat -ano | grep ":4311 .*LISTENING" || echo "nothing listening on 4311"
+nothing listening on 4311</pre>
+<h2 id="gate"><span class="m pass">PASS</span>4. Full gate: npm run check</h2>
+<p>Typecheck, repository rules and the full suite all pass: 27/27.</p>
+<div class="label">Command</div><pre class="cmd">npm run check</pre>
+<div class="label">Output (unedited; ANSI colour codes stripped)</div><pre>$ npm run check
+
+&gt; taskflow@0.1.0 check
+&gt; npm run typecheck &amp;&amp; npm run check:rules &amp;&amp; npm test
+
+
+&gt; taskflow@0.1.0 typecheck
+&gt; tsc --noEmit
+
+
+&gt; taskflow@0.1.0 check:rules
+&gt; node scripts/check-rules.mjs
+
+check-rules: 12 TypeScript files under src/
+PASS rule-1 no console.log outside the listen line (0 found)
+PASS rule-2 no "as" type assertions outside src/shared (0 found)
+PASS rule-3 comment ratio 9.9% (60/606 lines, limit 15.0%)
+PASS rule-4 every TODO has an owner (2 compliant, 0 bare)
+All rules passed.
+
+&gt; taskflow@0.1.0 test
+&gt; vitest run
+
+
+ RUN  v3.2.7 ~/taskflow
+
+ ✓ tests/dates.test.ts (4 tests) 7ms
+ ✓ tests/health.test.ts (3 tests) 108ms
+ ✓ tests/projects.test.ts (4 tests) 132ms
+ ✓ tests/filters.test.ts (3 tests) 237ms
+ ✓ tests/tasks.test.ts (13 tests) 516ms
+
+ Test Files  5 passed (5)
+      Tests  27 passed (27)
+   Start at  19:12:12
+   Duration  1.62s (transform 445ms, setup 0ms, collect 1.28s, tests 999ms, environment 2ms, prepare 1.45s)
+
+exit=0</pre>
+
+<h2 id="not-checked"><span class="m skip">SKIPPED</span>5. What I could not check</h2>
+<ul>
+<li><strong><code>npm run lint</code>: not run, because it does not exist.</strong> AGENTS.md asks for <code>npm run lint</code> and <code>npm run tests</code> before a PR. <code>package.json</code> has no <code>lint</code> script, no ESLint dependency and no <code>tests</code> script (it is <code>test</code>). This is a doc/tooling mismatch, separate from this change.</li>
+<li><strong>Combining <code>?filter=</code> with <code>?projectId=</code> / <code>?status=</code>.</strong> The intended behaviour is undecided (<code>TODO(owner)</code>). I recorded what happens (the extra params are ignored) but could not judge it right or wrong.</li>
+<li><strong><code>fixtures/sample-requests.http</code></strong> was not run through a REST-client extension. I ran the same requests with curl in check 3 instead.</li>
+<li><strong>Docs</strong> (<code>GLOSSARY.md</code>, ADR 0003) were not checked against the behaviour. A test run cannot verify prose.</li>
+<li><strong>Persistence / restart:</strong> not applicable. The store is in-memory by design, and filters disappear on restart.</li>
+<li><strong>Only one platform:</strong> Windows 11, Node v22.23.2, Git Bash. Not run on Linux or macOS or in CI.</li>
+</ul>
+
+<h2>Working tree</h2>
+<p>Every break was undone with <code>git checkout</code>, and <code>git status --short</code> was empty after each one (shown in the logs above). The dev server I started (npm → tsx watch → node, PID 13564 tree) was stopped, and nothing listens on 4311. The first stop attempt failed because of Git Bash argument mangling; see the log. <code>proof/</code> is gitignored.</p>
+</body></html>
