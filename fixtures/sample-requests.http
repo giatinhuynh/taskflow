@@ -38,6 +38,16 @@ GET {{base}}/tasks?projectId={{createProject.response.body.id}}
 ### List tasks that are still open
 GET {{base}}/tasks?status=todo
 
+### Save a filter
+# @name createFilter
+POST {{base}}/filters
+Content-Type: application/json
+
+{ "name": "Platform in progress", "projectId": "{{createProject.response.body.id}}", "status": "doing" }
+
+### Apply the saved filter
+GET {{base}}/tasks?filter={{createFilter.response.body.id}}
+
 ### Read one task
 GET {{base}}/tasks/{{createTask.response.body.id}}
 

@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { createRouter, type Route } from './http/router.js';
 import { json } from './http/respond.js';
 import { archiveRoutes } from './routes/archive.js';
+import { filterRoutes } from './routes/filters.js';
 import { projectRoutes } from './routes/projects.js';
 import { taskRoutes } from './routes/tasks.js';
 
@@ -16,6 +17,7 @@ const routes: Route[] = [
   ...projectRoutes,
   ...taskRoutes,
   ...archiveRoutes,
+  ...filterRoutes,
 ];
 
 export function createApp(): Server {

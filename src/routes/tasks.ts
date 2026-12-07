@@ -33,6 +33,15 @@ export const taskRoutes: Route[] = [
     method: 'GET',
     path: '/tasks',
     handler: (context) => {
+      const savedFilterId = context.query.get('filter');
+      if (savedFilterId !== null) {
+        // TODO(owner): decide whether ?filter= may be combined with ?projectId=
+        // or ?status=. For now the saved filter's criteria are used on their own.
+        const savedFilter = store.findFilter(savedFilterId);
+        if (savedFilter === undefined) return notFound('saved filter not found');
+        return json(200, store.listTasks(savedFilter.criteria));
+      }
+
       const projectId = context.query.get('projectId');
       const status = context.query.get('status');
 
