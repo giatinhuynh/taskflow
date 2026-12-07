@@ -3,7 +3,8 @@
     "deny": [
       "Bash(git push:*)",
       "Bash(rm -rf:*)",
-      "Read(.env)"
+      "Read(.env)",
+      "Read(workbooks/**)"
     ],
     "ask": [
       "Bash(git commit:*)",
