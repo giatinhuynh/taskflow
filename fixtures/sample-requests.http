@@ -1,0 +1,57 @@
+# taskflow API examples
+#
+# Start the API first:
+#   npm run dev
+#
+# Then run the requests below from top to bottom.
+
+@base = http://localhost:4310
+
+### Health check
+GET {{base}}/health
+
+### Create a project
+# @name createProject
+POST {{base}}/projects
+Content-Type: application/json
+
+{ "name": "Platform" }
+
+### List projects
+GET {{base}}/projects
+
+### Create a task
+# @name createTask
+POST {{base}}/tasks
+Content-Type: application/json
+
+{
+  "projectId": "{{createProject.response.body.id}}",
+  "title": "Write release notes",
+  "priority": "high",
+  "dueDate": "2026-06-30"
+}
+
+### List tasks for the project
+GET {{base}}/tasks?projectId={{createProject.response.body.id}}
+
+### List tasks that are still open
+GET {{base}}/tasks?status=todo
+
+### Read one task
+GET {{base}}/tasks/{{createTask.response.body.id}}
+
+### Move it to doing
+PATCH {{base}}/tasks/{{createTask.response.body.id}}
+Content-Type: application/json
+
+{ "status": "doing" }
+
+### Archive it
+POST {{base}}/tasks/{{createTask.response.body.id}}/archive
+
+### Sweep overdue tasks
+POST {{base}}/archive/run
+
+### Delete it
+DELETE {{base}}/tasks/{{createTask.response.body.id}}

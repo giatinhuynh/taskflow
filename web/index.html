@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>taskflow</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header class="bar">
+    <div class="brand"><span class="logo" aria-hidden="true"></span>taskflow</div>
+  </header>
+  <main>
+    <section class="page-head">
+      <div>
+        <p class="eyebrow">Project</p>
+        <h1 id="project-name">Tasks</h1>
+      </div>
+      <label class="picker">
+        <span>Show project</span>
+        <select id="project"></select>
+      </label>
+    </section>
+    <section class="card">
+      <table>
+        <thead>
+          <tr><th>Task</th><th>Status</th><th>Priority</th><th>Due</th></tr>
+        </thead>
+        <tbody id="tasks"></tbody>
+      </table>
+      <p id="message" hidden></p>
+    </section>
+  </main>
+  <script src="/app.js"></script>
+</body>
+</html>

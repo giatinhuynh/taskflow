@@ -1,0 +1,2 @@
+# LF everywhere, so the patches in fixtures/ apply cleanly on every OS.
+* text=auto eol=lf

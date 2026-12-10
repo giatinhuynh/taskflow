@@ -1,0 +1,40 @@
+{
+  "permissions": {
+    "deny": [
+      "Bash(gh pr merge:*)",
+      "Bash(git push --force:*)",
+      "Bash(rm -rf:*)",
+      "Read(.env)"
+    ],
+    "ask": [
+      "Bash(git commit:*)",
+      "Bash(npm install:*)"
+    ],
+    "allow": [
+      "Bash(npm test:*)",
+      "Bash(npm run check:*)",
+      "Bash(git push -u origin:*)",
+      "Bash(gh pr create:*)",
+      "Bash(gh issue:*)",
+      "Bash(gh label:*)",
+      "Bash(gh pr view:*)",
+      "Bash(gh auth status:*)"
+    ]
+  },
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          { "type": "command", "command": "bash scripts/probe.sh" }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          { "type": "command", "command": "npm run check >&2 || exit 2" }
+        ]
+      }
+    ]
+  }
+}
