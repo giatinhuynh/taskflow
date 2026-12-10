@@ -4,7 +4,8 @@
       "Bash(gh pr merge:*)",
       "Bash(git push --force:*)",
       "Bash(rm -rf:*)",
-      "Read(.env)"
+      "Read(.env)",
+      "Read(workbooks/**)"
     ],
     "ask": [
       "Bash(git commit:*)",
@@ -25,14 +26,20 @@
     "SessionStart": [
       {
         "hooks": [
-          { "type": "command", "command": "bash scripts/probe.sh" }
+          {
+            "type": "command",
+            "command": "bash scripts/probe.sh"
+          }
         ]
       }
     ],
     "Stop": [
       {
         "hooks": [
-          { "type": "command", "command": "npm run check >&2 || exit 2" }
+          {
+            "type": "command",
+            "command": "npm run check >&2 || exit 2"
+          }
         ]
       }
     ]
